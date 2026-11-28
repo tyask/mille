@@ -3,6 +3,7 @@ import type { Page } from "playwright";
 type Actions = {
   refreshWorkspaces: () => Promise<unknown>;
   prepareCreate?: () => Promise<void>;
+  onMenuOpen?: (orientation: "portrait" | "landscape") => Promise<void>;
 };
 
 async function waitForMenuState(page: Page, expanded: boolean) {
@@ -14,7 +15,7 @@ async function waitForMenuState(page: Page, expanded: boolean) {
   }, expanded);
 }
 
-export async function verifyMobileWorkspaceMenu(page: Page, { refreshWorkspaces, prepareCreate }: Actions) {
+export async function verifyMobileWorkspaceMenu(page: Page, { refreshWorkspaces, prepareCreate, onMenuOpen }: Actions) {
   const menu = page.getByRole("button", { name: "ワークスペースメニューを開く", exact: true, includeHidden: true });
   const closeMenu = page.locator("#ws-mobile-close");
   const sidebarLayout = await page.getByTestId("workspace-select").count() === 1;
@@ -25,12 +26,14 @@ export async function verifyMobileWorkspaceMenu(page: Page, { refreshWorkspaces,
   await menu.click();
   await waitForMenuState(page, true);
   await closeMenu.click({ trial: true });
+  await onMenuOpen?.("portrait");
   await page.setViewportSize({ width: 844, height: 390 });
   if (sidebarLayout) {
     // The new layout still treats this touch viewport as mobile.
     await menu.waitFor({ state: "visible" });
     await waitForMenuState(page, true);
     await closeMenu.click({ trial: true });
+    await onMenuOpen?.("landscape");
     await page.setViewportSize({ width: 1100, height: 650 });
   }
 
