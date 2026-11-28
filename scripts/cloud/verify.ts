@@ -7,9 +7,10 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { TEST_USERS } from "../../lib/shared/test-users";
 import type { IssuedInvitation, Workspace, WorkspaceState } from "../../lib/shared/workspaces";
 import { CloudStartupError, cloudPort, isolatedEnvironment, rootDirectory, startCloudServer, type CloudServer } from "./dev";
-import { openSidebar, sidebarToggle, switchWorkspace, verifyMealReads, verifyMealSuggestions, verifySharedMeals } from "./meal-verify";
+import { openSidebar, switchWorkspace, verifyMealReads, verifyMealSuggestions, verifySharedMeals } from "./meal-verify";
 import { verifyMealPhotoFlow } from "./meal-photo-verify";
 import { verifyMobileAccessQr } from "./mobile-access-qr-verify";
+import { verifyMobileWorkspaceMenu } from "./mobile-workspace-menu";
 
 // Playwright resolves its executable registry on import, before launch({ env }) applies.
 // Keep this process's lookup aligned with setup:cloud and preserve an explicit override.
@@ -415,41 +416,20 @@ export async function verifyBrowser(args: readonly string[] = [], formal?: Forma
         }
         if (mobile) {
           stage = "mobile-menu-resize";
-          const menu = sidebarToggle(page);
-          await openSidebar(page);
-          await page.waitForFunction(() => document.querySelector(".ws-main-shell")?.hasAttribute("inert") === true);
-          if (proof.target.kind === "local") {
-            const filename = `${item.name}-sidebar.png`;
-            await page.screenshot({ path: resolve(directory, filename), animations: "disabled" });
-            item.screenshots.push(filename);
-          }
-          await page.setViewportSize({ width: 844, height: 390 });
-          if (sidebarLayout) {
-            requireCondition(await menu.isVisible() && await menu.getAttribute("aria-expanded") === "true");
-            await verifyMobileAccessQr(page, origin, true);
-            await page.setViewportSize({ width: 1100, height: 650 });
-            item.checks.push("landscape-mobile-menu-and-hidden-qr");
-          }
-          await page.waitForFunction(() => {
-            const shell = document.querySelector(".ws-main-shell");
-            return shell !== null && !shell.hasAttribute("inert");
+          await verifyMobileWorkspaceMenu(page, {
+            refreshWorkspaces: () => workspaceMutation(page, "/api/workspaces", "GET", () => page.getByTestId("workspace-refresh").click()),
+            prepareCreate: proof.target.kind === "local" ? () => openWorkspaceSettings(page) : undefined,
+            async onMenuOpen(orientation) {
+              if (orientation === "landscape") {
+                await verifyMobileAccessQr(page, origin, true);
+                item.checks.push("landscape-mobile-menu-and-hidden-qr");
+              } else if (proof.target.kind === "local") {
+                const filename = `${item.name}-sidebar.png`;
+                await page.screenshot({ path: resolve(directory, filename), animations: "disabled" });
+                item.screenshots.push(filename);
+              }
+            },
           });
-          await workspaceMutation(page, "/api/workspaces", "GET", () => page.getByTestId("workspace-refresh").click());
-          if (proof.target.kind === "local") await openWorkspaceSettings(page);
-          await page.getByTestId("workspace-create-open").click();
-          await page.getByTestId("workspace-create-dialog").getByRole("button", { name: "キャンセル", exact: true }).click();
-          await page.getByTestId("workspace-create-dialog").waitFor({ state: "hidden" });
-          await page.setViewportSize({ width: 390, height: 844 });
-          requireCondition(await menu.getAttribute("aria-expanded") === "false"
-            && !await page.locator(".ws-main-shell").evaluate(element => element.hasAttribute("inert")));
-          if (sidebarLayout) {
-            await openSidebar(page);
-            await page.getByTestId("workspace-create-open").waitFor();
-            await page.keyboard.press("Escape");
-            await menu.and(page.locator('[aria-expanded="false"]')).waitFor();
-          } else {
-            await page.getByTestId("workspace-create-open").waitFor();
-          }
           if (proof.target.kind === "local") await openMeals(page);
           item.checks.push("mobile-menu-resize-restores-main");
         }

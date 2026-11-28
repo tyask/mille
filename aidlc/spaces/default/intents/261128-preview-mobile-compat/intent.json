@@ -1,0 +1,23 @@
+{
+  "id": "261128-preview-mobile-compat",
+  "issue": "https://github.com/tyask/mille/issues/82",
+  "branch": "codex/preview-mobile-menu-compatibility",
+  "baseSha": "5a004fd3f149e1eeaeba2df7eb27c0ec1a7377bc",
+  "state": "frozen",
+  "approvedIssueSha256": "90bc782fb8ae5594057f4a43322098a4551126da7c968dc42b8de01a68116865",
+  "implementationPlanSha256": "6d1a6e045029a2a835c34b9cb36c7b39ec5066d77fa630c3c0c14e9d53d0ddf8",
+  "approvalEvidence": "approvals.json",
+  "frozenAt": "2026-11-28T14:40:01Z",
+  "preCommitValidation": {
+    "node": "24.22.3",
+    "checks": [
+      "高速検査成功",
+      "正式Previewの関連テスト5件成功",
+      "変更範囲と差分を自己レビュー"
+    ]
+  },
+  "postMerge": {
+    "completesIssue": true,
+    "manualPostMerge": false
+  }
+}
