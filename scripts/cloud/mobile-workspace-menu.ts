@@ -16,6 +16,7 @@ async function waitForMenuState(page: Page, expanded: boolean) {
 
 export async function verifyMobileWorkspaceMenu(page: Page, { refreshWorkspaces, prepareCreate }: Actions) {
   const menu = page.getByRole("button", { name: "ワークスペースメニューを開く", exact: true, includeHidden: true });
+  const closeMenu = page.locator("#ws-mobile-close");
   const sidebarLayout = await page.getByTestId("workspace-select").count() === 1;
   const create = sidebarLayout
     ? page.locator("#ws-sidebar").getByTestId("workspace-create-open")
@@ -23,11 +24,13 @@ export async function verifyMobileWorkspaceMenu(page: Page, { refreshWorkspaces,
 
   await menu.click();
   await waitForMenuState(page, true);
+  await closeMenu.click({ trial: true });
   await page.setViewportSize({ width: 844, height: 390 });
   if (sidebarLayout) {
     // The new layout still treats this touch viewport as mobile.
     await menu.waitFor({ state: "visible" });
     await waitForMenuState(page, true);
+    await closeMenu.click({ trial: true });
     await page.setViewportSize({ width: 1100, height: 650 });
   }
 
@@ -54,4 +57,5 @@ export async function verifyMobileWorkspaceMenu(page: Page, { refreshWorkspaces,
   } else {
     await create.waitFor({ state: "visible" });
   }
+  await page.getByTestId("workspace-refresh").click({ trial: true });
 }
