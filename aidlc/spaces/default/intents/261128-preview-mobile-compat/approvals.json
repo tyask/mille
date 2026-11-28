@@ -1,0 +1,20 @@
+{
+  "issue": "https://github.com/tyask/mille/issues/82",
+  "recordedAt": "2026-11-28T14:39:24Z",
+  "planApproval": {
+    "reply": "承認します",
+    "sequence": 1,
+    "scope": "正式Previewのモバイルメニュー検証を新旧レイアウトに対応させる先行PRの計画。"
+  },
+  "issueApproval": {
+    "reply": "承認します",
+    "sequence": 2,
+    "scope": "GitHubから再取得し、チャットに全文を提示した保存済みIssue #82本文。"
+  },
+  "approvedIssueSnapshot": {
+    "path": "issue.md",
+    "sourceMetadata": "issue-source.json",
+    "updatedAt": "2026-11-28T14:32:43Z",
+    "sha256": "90bc782fb8ae5594057f4a43322098a4551126da7c968dc42b8de01a68116865"
+  }
+}

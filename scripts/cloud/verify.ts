@@ -9,6 +9,7 @@ import type { IssuedInvitation, Workspace, WorkspaceState } from "../../lib/shar
 import { CloudStartupError, cloudPort, isolatedEnvironment, rootDirectory, startCloudServer, type CloudServer } from "./dev";
 import { verifyMealReads, verifyMealSuggestions, verifySharedMeals } from "./meal-verify";
 import { verifyMealPhotoFlow } from "./meal-photo-verify";
+import { verifyMobileWorkspaceMenu } from "./mobile-workspace-menu";
 
 // Playwright resolves its executable registry on import, before launch({ env }) applies.
 // Keep this process's lookup aligned with setup:cloud and preserve an explicit override.
@@ -355,23 +356,10 @@ export async function verifyBrowser(args: readonly string[] = [], formal?: Forma
         item.checks.push("session-after-reload");
         if (mobile) {
           stage = "mobile-menu-resize";
-          const menu = page.getByRole("button", { name: "ワークスペースメニューを開く", exact: true, includeHidden: true });
-          await menu.click();
-          await page.waitForFunction(() => document.querySelector(".ws-main-shell")?.hasAttribute("inert") === true);
-          await page.setViewportSize({ width: 844, height: 390 });
-          await page.waitForFunction(() => {
-            const shell = document.querySelector(".ws-main-shell");
-            return shell !== null && !shell.hasAttribute("inert");
+          await verifyMobileWorkspaceMenu(page, {
+            refreshWorkspaces: () => workspaceMutation(page, "/api/workspaces", "GET", () => page.getByTestId("workspace-refresh").click()),
+            prepareCreate: proof.target.kind === "local" ? () => openWorkspaceSettings(page) : undefined,
           });
-          await workspaceMutation(page, "/api/workspaces", "GET", () => page.getByTestId("workspace-refresh").click());
-          if (proof.target.kind === "local") await openWorkspaceSettings(page);
-          await page.getByTestId("workspace-create-open").click();
-          await page.getByTestId("workspace-create-dialog").getByRole("button", { name: "キャンセル", exact: true }).click();
-          await page.getByTestId("workspace-create-dialog").waitFor({ state: "hidden" });
-          await page.setViewportSize({ width: 390, height: 844 });
-          requireCondition(await menu.getAttribute("aria-expanded") === "false"
-            && !await page.locator(".ws-main-shell").evaluate(element => element.hasAttribute("inert")));
-          await page.getByTestId("workspace-create-open").waitFor();
           if (proof.target.kind === "local") await openMeals(page);
           item.checks.push("mobile-menu-resize-restores-main");
         }
